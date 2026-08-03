@@ -41,7 +41,13 @@ Las decisiones que lo definen:
 **A · El bus.** Diagrama ortogonal sobre una grilla estricta de 7 columnas. Los
 canales bajan al bus, los sistemas salen de él, Adereso va montado encima. Al
 apuntar un nodo se ilumina su trazo y la placa dice qué se sincroniza, en una
-ranura de altura fija para que nada salte. Bajo 1000px cae a bloques.
+ranura de altura fija para que nada salte.
+
+Bajo 860px el diagrama no desaparece: **rota 90 grados**. La espina pasa a
+vertical, los nodos cuelgan de ella con una derivación horizontal y la placa se
+monta sobre la traza. Como en retrato no hay hover, el detalle de cada nodo baja
+del centro a la línea de cada elemento: la divulgación progresiva se invierte,
+el desktop revela y el móvil muestra.
 
 **B · Editorial en dos tiempos.** Separa las dos taxonomías en bloques con
 tratamiento distinto: los canales en una banda delimitada por hairlines, los

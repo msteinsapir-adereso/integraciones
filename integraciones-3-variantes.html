@@ -164,19 +164,30 @@ body::after{
    gráfico que más genera cualquier IA, no tiene orden de
    lectura: las etiquetas caen en ángulos arbitrarios.
    ========================================================= */
-.bus{width:100%}
+/* Flex column para poder reordenar las leyendas por breakpoint: en horizontal
+   la de sistemas cierra el diagrama abajo, en retrato tiene que anteceder a la
+   lista que nombra. */
+.bus{width:100%;display:flex;flex-direction:column}
+.bus-legend{display:flex;justify-content:space-between;flex:none}
+.bus-legend.is-foot{order:1;margin-top:18px}
+.bus-legend:not(.is-foot){margin-bottom:18px}
 
-.bus-row{display:grid;grid-template-columns:repeat(7,1fr)}
+.bus-row{display:grid;grid-template-columns:repeat(7,1fr);flex:none}
 .bus-node{
   display:flex;flex-direction:column;align-items:center;gap:11px;
   padding:10px 2px;border-radius:var(--r);
   transition:background var(--t) var(--ease);
 }
 .bus-row.is-out .bus-node{flex-direction:column-reverse}
+.bus-node-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
 .bus-node-name{
   font-size:12.5px;font-weight:450;color:var(--text-dim);
   transition:color var(--t) var(--ease);text-align:center;line-height:1.25;
 }
+/* En horizontal el detalle vive en la placa y aparece al apuntar. En retrato
+   no hay hover, así que baja a cada nodo. La divulgación progresiva se
+   invierte: el desktop revela, el móvil muestra. */
+.bus-node-sync{display:none;font-size:12.5px;color:var(--text-dim);line-height:1.4}
 .bus-node:hover .mark,.bus-node:focus-visible .mark{opacity:0}
 .bus-node:hover .mark-c,.bus-node:focus-visible .mark-c{opacity:1}
 .bus-node:hover .ico,.bus-node:focus-visible .ico{color:var(--text)}
@@ -197,7 +208,7 @@ body::after{
 /* El bus es la espina del diagrama: va un punto más marcado que los trazos
    que caen sobre él, así se lee la jerarquía sin necesidad de color. */
 .bus-line{
-  position:relative;height:1px;background:var(--hair-hi);
+  position:relative;height:1px;flex:none;background:var(--hair-hi);
   display:flex;align-items:center;justify-content:center;
 }
 .bus-plate{
@@ -216,15 +227,8 @@ body::after{
 }
 .bus.is-hot .plate-detail{color:var(--text-muted)}
 
-.bus-legend{
-  display:flex;justify-content:space-between;
-  margin:0 0 18px;
-}
-.bus-legend.is-foot{margin:18px 0 0}
-
 .bus-foot{display:flex;justify-content:center;margin-top:clamp(56px,7vw,80px)}
 
-.bus-fallback{display:none}
 
 /* =========================================================
    VARIANTE B - EDITORIAL EN DOS TIEMPOS
@@ -331,18 +335,49 @@ body::after{
 /* =========================================================
    RESPONSIVE
    ========================================================= */
-@media (max-width:1000px){
-  /* A: la grilla de 7 columnas deja de respirar, cae a bloques */
-  .bus-row,.bus-drops,.bus-line,.bus-legend{display:none}
-  .bus-fallback{display:block}
-  .fb-group + .fb-group{margin-top:40px}
-  .fb-group-label{margin-bottom:18px}
-  .fb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 20px}
-  .fb-plate{
-    margin:40px 0;padding:16px 20px;text-align:center;
-    background:var(--bg-lift);border:1px solid var(--hair);border-radius:var(--r);
+/* A: bajo 860px la grilla de 7 columnas deja de respirar. El bus no
+   desaparece ni se degrada a dos listas sueltas: rota 90 grados. La espina
+   pasa a vertical y los nodos cuelgan de ella, que es exactamente como se
+   dibujaría el mismo diagrama en retrato. */
+@media (max-width:860px){
+  .bus{position:relative;padding-left:38px}
+  /* la espina arranca bajo la leyenda y termina en el último nodo */
+  .bus::before{
+    content:'';position:absolute;left:0;top:46px;bottom:16px;width:1px;
+    background:var(--hair);
   }
+  .bus-drops{display:none}
+  .bus-row{display:block}
+  .bus-node,.bus-row.is-out .bus-node{
+    flex-direction:row;align-items:center;gap:14px;
+    width:100%;padding:13px 0;position:relative;
+  }
+  /* derivación horizontal hasta la espina */
+  .bus-node::before{
+    content:'';position:absolute;left:-38px;top:50%;width:30px;height:1px;
+    background:var(--hair);transition:background var(--t) var(--ease);
+  }
+  .bus-node:hover::before,.bus-node:focus-visible::before{background:rgba(255,213,64,.55)}
+  .bus-node-name{text-align:left;font-size:15px;color:var(--text)}
+  .bus-node-sync{display:block}
 
+  /* la placa deja de flotar: se monta sobre la espina y la tapa, como un
+     componente montado sobre la traza */
+  .bus-line{height:auto;background:none;display:block;margin:26px 0}
+  .bus-plate{
+    position:relative;z-index:1;
+    width:calc(100% + 38px);margin-left:-38px;
+    text-align:left;padding:18px 20px;
+  }
+  .plate-detail{justify-content:flex-start;text-align:left;min-height:0;margin-top:6px}
+
+  /* order:0 devuelve la leyenda de sistemas al orden del DOM, es decir,
+     antes de la lista que nombra */
+  .bus-legend{margin-bottom:20px}
+  .bus-legend.is-foot{order:0;margin:28px 0 20px}
+}
+
+@media (max-width:1000px){
   /* C */
   .vc-strip-row{grid-template-columns:repeat(4,1fr);gap:26px 16px}
   .vc-lhead{display:none}
@@ -355,7 +390,6 @@ body::after{
   .vb-systems{grid-template-columns:1fr}
   .vb-system.is-wide{grid-column:span 1}
   .vc-strip-row{grid-template-columns:repeat(2,1fr)}
-  .fb-grid{grid-template-columns:repeat(2,1fr)}
   .shell-inner{padding:11px 20px}
   .shell-label{display:none}
   .container,.variant-note{padding-left:20px;padding-right:20px}
@@ -397,37 +431,37 @@ body::after{
       <p class="sec-sub">Conectamos tu ecommerce, tu CRM y tus canales durante la implementación. No migras nada.</p>
     </div>
 
-    <div class="bus-legend reveal" style="--d:40ms"><span class="label">Canales</span><span class="label">Dentro de Adereso</span></div>
-
     <div class="bus reveal" id="bus" style="--d:70ms">
+      <div class="bus-legend"><span class="label">Canales</span><span class="label">Dentro de Adereso</span></div>
+
       <div class="bus-row is-in">
         <button class="bus-node" data-i="0" data-side="in" data-sync="WhatsApp Business API, canal certificado BSP Meta">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span>
-          <span class="bus-node-name">WhatsApp</span>
+          <span class="bus-node-txt"><span class="bus-node-name">WhatsApp</span><span class="bus-node-sync">Certificado BSP Meta</span></span>
         </button>
         <button class="bus-node" data-i="1" data-side="in" data-sync="Instagram Direct, mensajes y respuestas a historias">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span>
-          <span class="bus-node-name">Instagram</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Instagram</span><span class="bus-node-sync">Mensajes e historias</span></span>
         </button>
         <button class="bus-node" data-i="2" data-side="in" data-sync="Facebook Messenger, en la misma bandeja">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span>
-          <span class="bus-node-name">Messenger</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Messenger</span><span class="bus-node-sync">Bandeja unificada</span></span>
         </button>
         <button class="bus-node" data-i="3" data-side="in" data-sync="Chat web en tu sitio, con el mismo agente">
           <i class="ph-light ph-chat-circle ico" aria-hidden="true"></i>
-          <span class="bus-node-name">Chat web</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Chat web</span><span class="bus-node-sync">Widget en tu sitio</span></span>
         </button>
         <button class="bus-node" data-i="4" data-side="in" data-sync="Email desde Gmail, Outlook o tu propio SMTP">
           <i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i>
-          <span class="bus-node-name">Email</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Email</span><span class="bus-node-sync">Gmail, Outlook, SMTP</span></span>
         </button>
         <button class="bus-node" data-i="5" data-side="in" data-sync="TikTok, comentarios y mensajes directos">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span>
-          <span class="bus-node-name">TikTok</span>
+          <span class="bus-node-txt"><span class="bus-node-name">TikTok</span><span class="bus-node-sync">Comentarios y mensajes</span></span>
         </button>
         <button class="bus-node" data-i="6" data-side="in" data-sync="X, menciones y mensajes directos">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span>
-          <span class="bus-node-name">X</span>
+          <span class="bus-node-txt"><span class="bus-node-name">X</span><span class="bus-node-sync">Menciones y mensajes</span></span>
         </button>
       </div>
 
@@ -446,74 +480,41 @@ body::after{
         <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
 
+      <div class="bus-legend is-foot"><span class="label">Sistemas</span><span class="label">Tu stack, donde ya está</span></div>
+
       <div class="bus-row is-out">
         <button class="bus-node" data-i="0" data-side="out" data-sync="Shopify: catálogo, stock y precios en los dos sentidos">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>
-          <span class="bus-node-name">Shopify</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Shopify</span><span class="bus-node-sync">Catálogo, stock, precios, pedidos</span></span>
         </button>
         <button class="bus-node" data-i="1" data-side="out" data-sync="WooCommerce: catálogo, stock y pedidos">
           <span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span>
-          <span class="bus-node-name">WooCommerce</span>
+          <span class="bus-node-txt"><span class="bus-node-name">WooCommerce</span><span class="bus-node-sync">Catálogo, stock, pedidos</span></span>
         </button>
         <button class="bus-node" data-i="2" data-side="out" data-sync="HubSpot: contactos, deals y tickets sincronizados">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span>
-          <span class="bus-node-name">HubSpot</span>
+          <span class="bus-node-txt"><span class="bus-node-name">HubSpot</span><span class="bus-node-sync">Contactos, deals, tickets</span></span>
         </button>
         <!-- TODO: Simple Icons retiró el logo de Salesforce. Falta el SVG oficial. -->
         <button class="bus-node" data-i="3" data-side="out" data-sync="Salesforce: cuentas, oportunidades y casos">
           <i class="ph-light ph-cloud ico" aria-hidden="true"></i>
-          <span class="bus-node-name">Salesforce</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Salesforce</span><span class="bus-node-sync">Cuentas, oportunidades, casos</span></span>
         </button>
         <button class="bus-node" data-i="4" data-side="out" data-sync="Shopify UCP: el cliente compra dentro de la conversación">
           <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>
-          <span class="bus-node-name">Shopify UCP</span>
+          <span class="bus-node-txt"><span class="bus-node-name">Shopify UCP</span><span class="bus-node-sync">Checkout en la conversación</span></span>
         </button>
         <button class="bus-node" data-i="5" data-side="out" data-sync="MCP: conecta Adereso a cualquier herramienta compatible">
           <i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i>
-          <span class="bus-node-name">MCP</span>
+          <span class="bus-node-txt"><span class="bus-node-name">MCP</span><span class="bus-node-sync">Herramientas externas compatibles</span></span>
         </button>
         <button class="bus-node" data-i="6" data-side="out" data-sync="API y webhooks: eventos en tiempo real hacia tu sistema">
           <i class="ph-light ph-webhooks-logo ico" aria-hidden="true"></i>
-          <span class="bus-node-name">API</span>
+          <span class="bus-node-txt"><span class="bus-node-name">API</span><span class="bus-node-sync">Eventos en tiempo real</span></span>
         </button>
       </div>
     </div>
 
-    <div class="bus-legend is-foot reveal" style="--d:100ms"><span class="label">Sistemas</span><span class="label">Tu stack, donde ya está</span></div>
-
-    <!-- bloques para pantallas donde la grilla de 7 no respira -->
-    <div class="bus-fallback">
-      <div class="fb-group">
-        <div class="fb-group-label label">Canales</div>
-        <div class="fb-grid">
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span><span class="vc-chan-name">WhatsApp</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span><span class="vc-chan-name">Instagram</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span><span class="vc-chan-name">Messenger</span></div>
-          <div class="vc-chan"><i class="ph-light ph-chat-circle ico" aria-hidden="true"></i><span class="vc-chan-name">Chat web</span></div>
-          <div class="vc-chan"><i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i><span class="vc-chan-name">Email</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span><span class="vc-chan-name">TikTok</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span><span class="vc-chan-name">X</span></div>
-        </div>
-      </div>
-
-      <div class="fb-plate">
-        <div class="plate-name">Adereso</div>
-        <p class="plate-detail">7 canales, 7 sistemas, una sola conversación</p>
-      </div>
-
-      <div class="fb-group">
-        <div class="fb-group-label label">Sistemas</div>
-        <div class="fb-grid">
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span><span class="vc-chan-name">Shopify</span></div>
-          <div class="vc-chan"><span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span><span class="vc-chan-name">WooCommerce</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span><span class="vc-chan-name">HubSpot</span></div>
-          <div class="vc-chan"><i class="ph-light ph-cloud ico" aria-hidden="true"></i><span class="vc-chan-name">Salesforce</span></div>
-          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span><span class="vc-chan-name">Shopify UCP</span></div>
-          <div class="vc-chan"><i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i><span class="vc-chan-name">MCP</span></div>
-          <div class="vc-chan"><i class="ph-light ph-webhooks-logo ico" aria-hidden="true"></i><span class="vc-chan-name">API y webhooks</span></div>
-        </div>
-      </div>
-    </div>
 
     <div class="bus-foot reveal" style="--d:130ms">
       <a class="link-more" href="#">Ver todas las integraciones <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a>
