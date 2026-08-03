@@ -7,37 +7,51 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Work+Sans:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
 
 <style>
 /* =========================================================
-   TOKENS - heredados del landing existente de Adereso
+   SISTEMA
+   Cambios de fondo respecto de la versión anterior:
+   - Los bordes dejan de ser un gris sólido y pasan a blanco
+     translúcido. Un borde #26262B dibuja una caja; uno
+     rgba(255,255,255,.07) reacciona a lo que tiene debajo.
+   - Un solo radio (10px). Nada de pill en elementos que no
+     son interactivos.
+   - El amarillo sale de la decoración y queda solo como
+     señal de estado activo.
+   - Motion corta: 170ms y desplazamientos de 4 a 8px.
    ========================================================= */
 :root{
-  --bg:#0B0B0C;
-  --bg-soft:#101012;
-  --bg-card:#141416;
-  --bg-elev:#1B1B1F;
-  --border:#26262B;
-  --border-soft:#1C1C20;
-  --text:#F4F4F5;
-  --text-muted:#9B9BA3;
-  --text-dim:#66666D;
+  --bg:#08080A;
+  --bg-lift:#0D0D10;
+
+  /* superficies y hairlines, siempre translúcidos */
+  --surface:rgba(255,255,255,.022);
+  --surface-hi:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.07);
+  --hair-hi:rgba(255,255,255,.14);
+
+  --text:#EDEDEF;
+  /* Ambos pasan WCAG AA sobre #08080A para texto chico: muted 6.4:1,
+     dim 4.9:1. Bajar más el gris se ve "elegante" en un mockup y deja
+     la mitad de la sección ilegible en un monitor real. */
+  --text-muted:#9C9CA6;
+  --text-dim:#7C7C86;
+
   --accent:#FFD540;
-  --accent-soft:rgba(255,213,64,.08);
-  --accent-border:rgba(255,213,64,.28);
-  --accent-ink:#0B0B0C;
 
   --display:'Outfit',sans-serif;
   --body:'Work Sans',sans-serif;
   --mono:'JetBrains Mono',monospace;
 
-  /* una sola escala de radios, bloqueada */
-  --r-btn:12px;
-  --r-chip:999px;
-  --r-card:18px;
-  --r-lg:24px;
+  /* un solo radio */
+  --r:10px;
+  --r-lg:14px;
+
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --t:170ms;
 }
 
 *{margin:0;padding:0;box-sizing:border-box}
@@ -47,394 +61,304 @@ body{
   font-family:var(--body);font-size:16px;line-height:1.6;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
-h2,h3,h4{font-family:var(--display);font-weight:600;line-height:1.08;letter-spacing:-.025em}
+h2,h3{font-family:var(--display);font-weight:600;line-height:1.06;letter-spacing:-.028em}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;text-align:left}
+:focus-visible{outline:1px solid var(--accent);outline-offset:4px;border-radius:4px}
 
-/* Dither. En 8 bits un degradado oscuro sobre fondo oscuro solo tiene unos
-   pocos niveles disponibles y los escalones se ven como anillos. Una capa de
-   ruido fino rompe esos escalones dando a cada pixel un valor distinto.
-   Va en un pseudo-elemento fijo y sin pointer-events: si se aplicara sobre un
-   contenedor con scroll, el GPU la repinta en cada frame y mata el FPS. */
+.container{max-width:1160px;margin:0 auto;padding:0 28px}
+
+/* Dither. En 8 bits un degradado oscuro sobre fondo oscuro tiene pocos
+   niveles donde caer y los escalones se ven como anillos. El ruido fino da a
+   cada pixel un valor distinto y los rompe. Fijo y sin pointer-events: sobre
+   un contenedor con scroll el GPU lo repinta en cada frame. */
 body::after{
   content:'';
-  /* z-index 40: por encima de todo el contenido (el núcleo del orbital va en 3)
-     y por debajo de la barra del comparador, que va en 50. */
   position:fixed;inset:0;z-index:40;pointer-events:none;
-  opacity:.055;
+  opacity:.05;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.container{max-width:1200px;margin:0 auto;padding:0 24px}
-
-/* ---- primitivas compartidas de la sección ---- */
+/* ---- primitivas ---- */
 .kicker{
-  display:inline-flex;align-items:center;gap:8px;
-  font-family:var(--mono);font-size:12px;font-weight:500;
-  color:var(--accent);letter-spacing:.02em;margin-bottom:18px;
+  display:block;font-size:13px;font-weight:500;
+  color:var(--text-dim);margin-bottom:20px;
 }
-.kicker::before{content:'';width:18px;height:1px;background:var(--accent)}
+.sec-title{font-size:clamp(32px,4vw,46px);font-weight:600;letter-spacing:-.032em}
+.sec-sub{font-size:17px;color:var(--text-muted);max-width:480px;margin-top:18px;line-height:1.55}
 
-.sec-title{font-size:clamp(30px,4.2vw,50px);font-weight:700;letter-spacing:-.03em;max-width:820px}
-.sec-sub{font-size:18px;color:var(--text-muted);max-width:560px;margin-top:16px}
+/* Etiqueta funcional de columna. No es eyebrow: nombra datos, no encabeza
+   un titular. Por eso va en sentence case y sin tracking abierto. */
+.label{font-size:12.5px;font-weight:500;color:var(--text-dim)}
 
 .link-more{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:15px;font-weight:500;color:var(--text);
-  border-bottom:1px solid var(--border);padding-bottom:4px;
-  transition:border-color .25s cubic-bezier(.16,1,.3,1),color .25s;
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:14.5px;font-weight:500;color:var(--text-muted);
+  transition:color var(--t) var(--ease);
 }
-.link-more:hover{border-color:var(--accent);color:var(--accent)}
-.link-more i{font-size:16px;transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.link-more:hover{color:var(--text)}
+.link-more i{font-size:15px;transition:transform var(--t) var(--ease)}
 .link-more:hover i{transform:translateX(3px)}
 
-.logo-img{width:22px;height:22px;object-fit:contain;flex:none}
-.logo-img.lg{width:28px;height:28px}
-.ico{font-size:22px;color:var(--text-muted);line-height:1}
-.ico.lg{font-size:28px}
+/* Logos monocromos. Es lo que hacen Linear, Vercel y Stripe: se pierde medio
+   segundo de reconocimiento y se gana todo el registro. El color aparece
+   solo cuando el usuario efectivamente apunta algo. */
+/* Normalización óptica. Todos los logos viven en un slot idéntico de 40x21 y
+   se ajustan dentro. Así los wordmark (WooCommerce) no se reducen a un guion
+   ilegible, y a la vez la columna de nombres arranca siempre en la misma x.
+   Es el detalle que separa una grilla de logos hecha a ojo de una alineada. */
+.mark-wrap{
+  position:relative;width:40px;height:21px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+}
+.mark,.mark-c{
+  max-width:100%;max-height:100%;width:auto;height:auto;
+  object-fit:contain;
+  transition:opacity var(--t) var(--ease);
+}
+.mark{opacity:.72}
+.mark-c{position:absolute;inset:0;margin:auto;opacity:0}
+.ico{
+  font-size:21px;width:40px;text-align:center;flex:none;
+  color:var(--text-dim);line-height:1;transition:color var(--t) var(--ease);
+}
 
 /* =========================================================
-   SHELL DE COMPARACIÓN (no es parte del diseño entregable)
+   SHELL DE COMPARACIÓN (no es parte del entregable)
    ========================================================= */
 .shell-bar{
   position:sticky;top:0;z-index:50;
-  background:rgba(11,11,12,.82);backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--border-soft);
+  background:rgba(8,8,10,.78);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--hair);
 }
 .shell-inner{
-  max-width:1200px;margin:0 auto;padding:14px 24px;
+  max-width:1160px;margin:0 auto;padding:13px 28px;
   display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
 }
-.shell-label{font-family:var(--mono);font-size:11px;color:var(--text-dim);letter-spacing:.08em;text-transform:uppercase}
-.shell-tabs{display:flex;gap:6px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-chip);padding:4px}
+.shell-label{font-family:var(--mono);font-size:11px;color:var(--text-dim);letter-spacing:.06em}
+.shell-tabs{display:flex;gap:2px}
 .shell-tab{
-  padding:8px 16px;border-radius:var(--r-chip);font-size:14px;font-weight:500;
-  color:var(--text-muted);transition:background .2s,color .2s;white-space:nowrap;
+  padding:7px 14px;border-radius:var(--r);font-size:13.5px;font-weight:500;
+  color:var(--text-dim);transition:background var(--t) var(--ease),color var(--t) var(--ease);
+  white-space:nowrap;
 }
 .shell-tab:hover{color:var(--text)}
-.shell-tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.shell-tab[aria-selected="true"]{background:var(--surface-hi);color:var(--text)}
 
-.variant{display:none;padding:clamp(72px,9vw,128px) 0}
+.variant{display:none;padding:clamp(88px,10vw,152px) 0}
 .variant.is-active{display:block}
 
-.variant-note{
-  max-width:1200px;margin:0 auto;padding:0 24px 44px;
-}
+.variant-note{max-width:1160px;margin:0 auto;padding:0 28px 56px}
 .variant-note p{
-  font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--text-dim);
-  border-left:1px solid var(--border);padding-left:16px;max-width:640px;
+  font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--text-dim);
+  max-width:600px;
 }
+
+.sec-head{margin-bottom:clamp(56px,7vw,88px)}
 
 /* =========================================================
-   VARIANTE A - HUB ORBITAL
+   VARIANTE A - EL BUS
+   Diagrama ortogonal alineado a una grilla estricta de 7
+   columnas. Reemplaza al hub radial, que además de ser el
+   gráfico que más genera cualquier IA, no tiene orden de
+   lectura: las etiquetas caen en ángulos arbitrarios.
    ========================================================= */
-.va-head{max-width:560px;margin-bottom:56px}
+.bus{width:100%}
 
-.orbit-wrap{display:flex;justify-content:center}
-.orbit{
-  position:relative;width:830px;height:830px;
-  --r1:172px;--r2:316px;
-  /* el diagrama es cuadrado pero los nodos no llegan a las esquinas:
-     recuperamos el aire muerto arriba y abajo */
-  margin:-100px 0 -70px;
+.bus-row{display:grid;grid-template-columns:repeat(7,1fr)}
+.bus-node{
+  display:flex;flex-direction:column;align-items:center;gap:11px;
+  padding:10px 2px;border-radius:var(--r);
+  transition:background var(--t) var(--ease);
 }
-.orbit-guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.orbit-guide circle{fill:none;stroke:var(--border);stroke-width:1;stroke-dasharray:2 7;opacity:.85}
+.bus-row.is-out .bus-node{flex-direction:column-reverse}
+.bus-node-name{
+  font-size:12.5px;font-weight:450;color:var(--text-dim);
+  transition:color var(--t) var(--ease);text-align:center;line-height:1.25;
+}
+.bus-node:hover .mark,.bus-node:focus-visible .mark{opacity:0}
+.bus-node:hover .mark-c,.bus-node:focus-visible .mark-c{opacity:1}
+.bus-node:hover .ico,.bus-node:focus-visible .ico{color:var(--text)}
+.bus-node:hover .bus-node-name,.bus-node:focus-visible .bus-node-name{color:var(--text)}
 
-.orbit-core{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:168px;height:168px;border-radius:50%;
-  background:radial-gradient(circle at 50% 30%,var(--bg-elev),var(--bg-card));
-  border:1px solid var(--border);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;padding:20px;z-index:3;
-  box-shadow:0 0 0 12px rgba(11,11,12,.9), inset 0 1px 0 rgba(255,255,255,.05);
+/* trazos verticales. 78px deja aire suficiente para que la placa, que mide
+   unos 90px de alto, no invada las filas de nodos. */
+.bus-drops{display:grid;grid-template-columns:repeat(7,1fr);height:78px}
+.bus-drops span{
+  width:1px;height:100%;justify-self:center;
+  background:var(--hair);
+  transition:background var(--t) var(--ease);
 }
-/* TODO: reemplazar por el isotipo real de Adereso en SVG */
-.core-mark{
-  width:38px;height:38px;border-radius:50%;
-  border:1.5px solid var(--text);
-  display:grid;place-items:center;
-  font-family:var(--display);font-weight:600;font-size:18px;margin-bottom:10px;
-}
-.core-name{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:-.02em}
-.core-sync{
-  font-family:var(--mono);font-size:10.5px;line-height:1.45;color:var(--text-dim);
-  margin-top:6px;min-height:30px;max-width:130px;
-  transition:color .2s;
-}
-.orbit.is-hot .core-sync{color:var(--accent)}
+.bus-drops span.is-lit{background:linear-gradient(var(--hair),rgba(255,213,64,.55))}
+.bus-drops.is-out span.is-lit{background:linear-gradient(rgba(255,213,64,.55),var(--hair))}
 
-.orbit-arm{
-  position:absolute;top:50%;left:50%;height:0;
-  transform-origin:0 0;transform:rotate(var(--a));
-  width:var(--r);
+/* el bus */
+/* El bus es la espina del diagrama: va un punto más marcado que los trazos
+   que caen sobre él, así se lee la jerarquía sin necesidad de color. */
+.bus-line{
+  position:relative;height:1px;background:var(--hair-hi);
+  display:flex;align-items:center;justify-content:center;
 }
-.arm-line{
-  position:absolute;left:0;top:0;height:1px;width:100%;
-  background:linear-gradient(90deg,var(--border) 0%,var(--border-soft) 100%);
-  transition:background .3s;
+.bus-plate{
+  position:absolute;
+  width:296px;padding:16px 20px;
+  background:var(--bg-lift);border:1px solid var(--hair);border-radius:var(--r);
+  text-align:center;
 }
-.arm-pulse{
-  position:absolute;top:-0.5px;left:0;width:26px;height:1px;
-  background:linear-gradient(90deg,transparent,var(--accent));
-  opacity:0;pointer-events:none;
+/* TODO: reemplazar por el logotipo real de Adereso en SVG */
+.plate-name{font-family:var(--display);font-size:15.5px;font-weight:600;letter-spacing:-.02em}
+.plate-detail{
+  font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--text-dim);
+  margin-top:7px;min-height:33px;
+  display:flex;align-items:center;justify-content:center;
+  transition:color var(--t) var(--ease);
 }
-.orbit-node{
-  position:absolute;left:var(--r);top:0;
-  transform:translate(-50%,-50%) rotate(calc(-1 * var(--a)));
-}
+.bus.is-hot .plate-detail{color:var(--text-muted)}
 
-/* anillo interior: insignia circular con etiqueta, más liviana que la píldora */
-.node-badge{
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  width:88px;text-align:center;
+.bus-legend{
+  display:flex;justify-content:space-between;
+  margin:0 0 18px;
 }
-.badge-ring{
-  width:48px;height:48px;border-radius:50%;
-  background:var(--bg-card);border:1px solid var(--border);
-  display:grid;place-items:center;
-  transition:border-color .25s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1),background .25s;
-}
-.badge-ring .logo-img,.badge-ring .ico{width:20px;height:20px;font-size:20px}
-.badge-label{font-size:12.5px;font-weight:500;color:var(--text-muted);line-height:1.2;transition:color .25s}
-.orbit-arm:hover .badge-ring,.orbit-arm:focus-within .badge-ring{
-  border-color:var(--accent-border);background:var(--bg-elev);transform:translateY(-2px);
-}
-.orbit-arm:hover .badge-label,.orbit-arm:focus-within .badge-label{color:var(--text)}
+.bus-legend.is-foot{margin:18px 0 0}
 
-.node-chip{
-  display:flex;align-items:center;gap:9px;
-  background:var(--bg-card);border:1px solid var(--border);
-  border-radius:var(--r-chip);padding:9px 16px 9px 11px;
-  white-space:nowrap;font-size:13.5px;font-weight:500;color:var(--text-muted);
-  transition:border-color .25s cubic-bezier(.16,1,.3,1),color .25s,transform .25s cubic-bezier(.16,1,.3,1),background .25s;
-  cursor:default;
-}
-.node-chip .logo-img,.node-chip .ico{width:19px;height:19px;font-size:19px}
-.orbit-arm:hover .node-chip,.orbit-arm:focus-within .node-chip{
-  border-color:var(--accent-border);color:var(--text);
-  background:var(--bg-elev);transform:translateY(-1px);
-}
-.orbit-arm:hover .arm-line,.orbit-arm:focus-within .arm-line{
-  background:linear-gradient(90deg,rgba(255,213,64,.55),rgba(255,213,64,.05));
-}
-.orbit-arm.is-outer .node-chip{background:transparent}
+.bus-foot{display:flex;justify-content:center;margin-top:clamp(56px,7vw,80px)}
 
-.orbit-legend{
-  display:flex;justify-content:center;gap:32px;flex-wrap:wrap;
-  margin-top:8px;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);
-}
-.orbit-legend span{display:inline-flex;align-items:center;gap:8px}
-.legend-dash{width:22px;height:1px;background:var(--border);flex:none}
-.legend-dash.solid{background:var(--text-dim)}
-
-.va-foot{display:flex;justify-content:center;margin-top:56px}
-
-.orbit-fallback{display:none}
-
-/* Motion motivada: el pulso viaja SOLO al apuntar un nodo, para mostrar
-   que ese dato efectivamente va y viene contra el núcleo. Nada de loops
-   permanentes en 14 brazos, eso es ruido. */
-@media (prefers-reduced-motion: no-preference){
-  .orbit-arm:hover .arm-pulse,
-  .orbit-arm:focus-within .arm-pulse{
-    animation:armFlow 1.1s cubic-bezier(.45,0,.3,1) infinite;
-  }
-  /* entrada escalonada: jerarquía de lectura, del núcleo hacia afuera */
-  .variant.is-active .orbit-arm{
-    animation:nodeIn .7s cubic-bezier(.16,1,.3,1) backwards;
-    animation-delay:var(--d);
-  }
-}
-@keyframes armFlow{
-  0%{transform:translateX(0);opacity:0}
-  20%{opacity:1}
-  80%{opacity:1}
-  100%{transform:translateX(calc(var(--r) - 26px));opacity:0}
-}
-@keyframes nodeIn{
-  from{opacity:0}
-  to{opacity:1}
-}
+.bus-fallback{display:none}
 
 /* =========================================================
-   VARIANTE B - SPLIT EDITORIAL EN DOS TIEMPOS
+   VARIANTE B - EDITORIAL EN DOS TIEMPOS
+   Mismo concepto que antes, sin las cajas. Los canales viven
+   en una banda delimitada por dos hairlines y los sistemas
+   se agrupan con border-top, no con tarjetas.
    ========================================================= */
-.vb-head{max-width:620px;margin-bottom:64px}
-
-.vb-block{margin-bottom:80px}
+.vb-block{margin-bottom:clamp(64px,8vw,96px)}
 .vb-block:last-of-type{margin-bottom:0}
-.vb-block-head{margin-bottom:28px;max-width:620px}
-.vb-block-head h3{font-size:clamp(22px,2.4vw,28px);font-weight:600}
-.vb-block-head p{color:var(--text-muted);font-size:16px;margin-top:10px}
+.vb-block-head{margin-bottom:32px;max-width:560px}
+.vb-block-head h3{font-size:clamp(21px,2.2vw,26px);font-weight:600}
+.vb-block-head p{color:var(--text-muted);font-size:15.5px;margin-top:9px}
 
-/* bloque 1: canales - panel contenido (metáfora "dentro de Adereso") */
-.vb-panel{
-  background:var(--bg-soft);border:1px solid var(--border-soft);
-  border-radius:var(--r-lg);padding:clamp(24px,4vw,40px);
-}
-/* 7 canales en 4 columnas dejarían huecos: WhatsApp ocupa 2 y la grilla
-   cierra exacta en 2 filas. Además es el canal principal, merece el peso. */
-.vb-channels{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
-}
-.vb-channel.is-primary{grid-column:span 2}
-.vb-channel{
-  display:flex;align-items:center;gap:13px;
-  padding:16px 18px;border-radius:var(--r-card);
-  background:var(--bg-card);border:1px solid var(--border);
-  transition:border-color .25s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1);
-}
-.vb-channel:hover{border-color:#33333A;transform:translateY(-2px)}
-.vb-channel-txt{min-width:0}
+.vb-band{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:34px 0}
+.vb-channels{display:grid;grid-template-columns:repeat(4,1fr);gap:30px 24px}
+.vb-channel{display:flex;align-items:flex-start;gap:13px}
 .vb-channel-name{font-size:14.5px;font-weight:500;line-height:1.3}
-.vb-channel-meta{font-family:var(--mono);font-size:10.5px;color:var(--text-dim);margin-top:3px}
-.vb-channel.is-primary{border-color:var(--accent-border);background:var(--accent-soft)}
-.vb-channel.is-primary .vb-channel-meta{color:var(--accent)}
+.vb-channel-meta{font-size:12.5px;color:var(--text-dim);margin-top:3px}
+.vb-channel:hover .mark{opacity:0}
+.vb-channel:hover .mark-c{opacity:1}
+.vb-channel:hover .ico{color:var(--text)}
 
-/* bloque 2: sistemas - grilla de tarjetas con el verbo */
-.vb-systems{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-.vb-system{
-  background:var(--bg-card);border:1px solid var(--border);
-  border-radius:var(--r-card);padding:24px 26px;
-  display:flex;flex-direction:column;gap:14px;
-  transition:border-color .25s cubic-bezier(.16,1,.3,1);
-}
-.vb-system:hover{border-color:#33333A}
-.vb-system-top{display:flex;align-items:center;gap:12px}
-.vb-system-name{font-family:var(--display);font-size:17px;font-weight:600;letter-spacing:-.01em}
+.vb-systems{display:grid;grid-template-columns:repeat(2,1fr);gap:0 56px}
+.vb-system{border-top:1px solid var(--hair);padding:26px 0 30px}
+.vb-system-top{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.vb-system-name{font-family:var(--display);font-size:16.5px;font-weight:600;letter-spacing:-.015em}
 .vb-system-dir{
   margin-left:auto;display:inline-flex;align-items:center;gap:6px;
   font-family:var(--mono);font-size:10.5px;color:var(--text-dim);
-  border:1px solid var(--border);border-radius:var(--r-chip);padding:4px 10px;
 }
-.vb-system-dir i{font-size:12px}
-.vb-system-sync{font-size:14.5px;color:var(--text-muted);line-height:1.55}
+.vb-system-dir i{font-size:13px}
+.vb-system-sync{font-size:14.5px;color:var(--text-muted);line-height:1.6;max-width:46ch}
 .vb-system-sync b{color:var(--text);font-weight:500}
 .vb-system.is-wide{grid-column:span 2}
-.vb-system.is-wide .vb-system-sync{max-width:52ch}
+.vb-system.is-wide .vb-system-sync{max-width:66ch}
 
-.vb-foot{margin-top:40px}
+.vb-foot{margin-top:clamp(56px,7vw,80px)}
 
 /* =========================================================
-   VARIANTE C - FLUJO (canales → Adereso → sistemas)
+   VARIANTE C - EL REGISTRO
+   Cero contenedores. Reemplaza al diagrama de flujo, cuyas
+   curvas bezier en abanico son decoración, no información.
    ========================================================= */
-.vc-head{max-width:600px;margin-bottom:60px}
+.vc-strip{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:26px 0;margin-bottom:clamp(56px,7vw,80px)}
+.vc-strip-label{margin-bottom:22px}
+.vc-strip-row{display:grid;grid-template-columns:repeat(7,1fr);gap:16px}
+.vc-chan{display:flex;flex-direction:column;gap:11px}
+.vc-chan-name{font-size:12.5px;font-weight:450;color:var(--text-dim);transition:color var(--t) var(--ease)}
+.vc-chan:hover .mark{opacity:0}
+.vc-chan:hover .mark-c{opacity:1}
+.vc-chan:hover .ico{color:var(--text)}
+.vc-chan:hover .vc-chan-name{color:var(--text)}
 
-/* 5 columnas: canales / riel / núcleo / riel / sistemas */
-.vc-flow{
-  display:grid;grid-template-columns:1fr auto auto auto 1fr;gap:0;align-items:center;
+.vc-ledger{margin-top:22px}
+.vc-lhead{
+  display:grid;grid-template-columns:minmax(190px,1fr) 2.1fr auto;
+  gap:32px;padding:0 12px 14px;
 }
-.vc-core-wrap{display:flex;justify-content:center}
-.vc-col{display:flex;flex-direction:column;gap:10px}
-.vc-col-label{
-  font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--text-dim);margin-bottom:8px;
+.vc-lhead span:last-child{text-align:right}
+.vc-row{
+  display:grid;grid-template-columns:minmax(190px,1fr) 2.1fr auto;
+  gap:32px;align-items:center;
+  border-top:1px solid var(--hair);
+  padding:20px 12px;border-radius:var(--r);
+  transition:background var(--t) var(--ease);
+  width:100%;
 }
-.vc-col.right .vc-col-label{text-align:right}
+.vc-ledger .vc-row:last-of-type{border-bottom:1px solid var(--hair)}
+.vc-row:hover{background:var(--surface)}
+.vc-row-name{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500}
+.vc-row:hover .mark{opacity:0}
+.vc-row:hover .mark-c{opacity:1}
+.vc-row:hover .ico{color:var(--text)}
 
-.vc-item{
-  display:flex;align-items:center;gap:12px;
-  padding:13px 16px;border-radius:var(--r-card);
-  border:1px solid var(--border-soft);background:var(--bg-soft);
-  transition:border-color .25s cubic-bezier(.16,1,.3,1),background .25s,transform .25s cubic-bezier(.16,1,.3,1);
-  width:100%;text-align:left;
+/* Los campos se separan por espacio, no por un carácter separador.
+   Los puntos medios en cadena son ruido tipográfico. */
+.vc-fields{display:flex;flex-wrap:wrap;gap:6px 26px}
+.vc-fields span{font-family:var(--mono);font-size:12px;color:var(--text-dim);transition:color var(--t) var(--ease)}
+.vc-row:hover .vc-fields span{color:var(--text-muted)}
+.vc-dir{
+  display:inline-flex;align-items:center;gap:7px;justify-self:end;white-space:nowrap;
+  font-family:var(--mono);font-size:11px;color:var(--text-dim);
 }
-.vc-col.right .vc-item{flex-direction:row-reverse;text-align:right}
-.vc-item-name{font-size:14.5px;font-weight:500;flex:1;min-width:0}
-.vc-item:hover,.vc-item.is-on{
-  border-color:var(--accent-border);background:var(--bg-card);
-}
-.vc-item.is-on{transform:translateX(6px)}
-.vc-col.right .vc-item.is-on{transform:translateX(-6px)}
+.vc-dir i{font-size:13px}
 
-.vc-rail{width:clamp(48px,7vw,110px);height:100%;position:relative;align-self:stretch;min-height:200px}
-.vc-rail svg{position:absolute;inset:0;width:100%;height:100%}
-.vc-rail path{fill:none;stroke:var(--border);stroke-width:1;transition:stroke .3s}
-.vc-rail path.is-lit{stroke:var(--accent)}
+.vc-foot{margin-top:clamp(56px,7vw,80px)}
 
-.vc-core{
-  /* La elevación en dark viene de que la tarjeta sea MÁS CLARA que la página,
-     no de oscurecer el fondo: sobre #0B0B0C una sombra negra solo tiene 5
-     niveles donde caer y esos escalones se ven como anillos. */
-  background:linear-gradient(180deg,var(--bg-elev),var(--bg-card));
-  border:1px solid var(--border);
-  border-radius:var(--r-lg);padding:30px 28px;width:clamp(240px,26vw,300px);
-  text-align:center;
-  /* La sombra pasa a ser apoyo, no protagonista, y se reparte en capas:
-     cada capa aporta su propia rampa suave y la suma disimula el escalonado. */
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.055),
-    0 1px 2px rgba(0,0,0,.28),
-    0 3px 6px rgba(0,0,0,.22),
-    0 8px 14px rgba(0,0,0,.18),
-    0 17px 30px rgba(0,0,0,.14),
-    0 32px 58px rgba(0,0,0,.10);
+/* =========================================================
+   ENTRADA
+   Desplazamientos de 6px y 190ms. La motion premium se
+   siente, no se ve.
+   ========================================================= */
+@media (prefers-reduced-motion: no-preference){
+  .variant.is-active .reveal{
+    animation:rise 190ms var(--ease) backwards;
+    animation-delay:var(--d,0ms);
+  }
 }
-.vc-core .core-mark{margin:0 auto 14px}
-.vc-core-name{font-family:var(--display);font-size:20px;font-weight:600;letter-spacing:-.02em}
-.vc-core-role{font-size:13.5px;color:var(--text-muted);margin-top:6px}
-.vc-core-detail{
-  margin-top:20px;padding-top:18px;border-top:1px solid var(--border);
-  min-height:88px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+@keyframes rise{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:none}
 }
-.vc-detail-title{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.vc-detail-body{font-size:14px;color:var(--text-muted);line-height:1.5}
-.vc-detail-idle{font-size:13.5px;color:var(--text-dim);line-height:1.5}
-
-.vc-foot{display:flex;justify-content:center;margin-top:60px}
 
 /* =========================================================
    RESPONSIVE
    ========================================================= */
-@media (max-width:1080px){
-  .node-chip{font-size:12.5px;padding:8px 13px 8px 9px}
+@media (max-width:1000px){
+  /* A: la grilla de 7 columnas deja de respirar, cae a bloques */
+  .bus-row,.bus-drops,.bus-line,.bus-legend{display:none}
+  .bus-fallback{display:block}
+  .fb-group + .fb-group{margin-top:40px}
+  .fb-group-label{margin-bottom:18px}
+  .fb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 20px}
+  .fb-plate{
+    margin:40px 0;padding:16px 20px;text-align:center;
+    background:var(--bg-lift);border:1px solid var(--hair);border-radius:var(--r);
+  }
+
+  /* C */
+  .vc-strip-row{grid-template-columns:repeat(4,1fr);gap:26px 16px}
+  .vc-lhead{display:none}
+  .vc-row{grid-template-columns:1fr;gap:14px;padding:22px 12px}
+  .vc-dir{justify-self:start}
 }
 
-@media (max-width:920px){
-  /* A: el orbital no sobrevive en pantalla chica, cae a grilla */
-  .orbit-wrap,.orbit-legend{display:none}
-  .orbit-fallback{display:block}
-  .fb-group{margin-bottom:36px}
-  .fb-group-label{
-    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-    color:var(--text-dim);margin-bottom:14px;
-  }
-  .fb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .fb-cell{
-    display:flex;align-items:center;gap:10px;padding:13px 15px;
-    border:1px solid var(--border);border-radius:var(--r-card);background:var(--bg-card);
-    font-size:14px;font-weight:500;color:var(--text-muted);
-  }
-
-  /* B */
+@media (max-width:760px){
   .vb-channels{grid-template-columns:repeat(2,1fr)}
   .vb-systems{grid-template-columns:1fr}
   .vb-system.is-wide{grid-column:span 1}
-
-  /* C: el flujo se vuelve vertical, que es su forma natural en mobile */
-  .vc-flow{grid-template-columns:1fr;gap:0}
-  /* el abanico horizontal no tiene sentido en vertical: pasa a ser un tramo recto */
-  .vc-rail{
-    width:100%;height:46px;min-height:46px;align-self:auto;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .vc-rail svg{display:none}
-  .vc-rail::before{content:'';width:1px;height:100%;background:var(--border)}
-  .vc-col.right .vc-item{flex-direction:row;text-align:left}
-  .vc-col.right .vc-col-label{text-align:left}
-  .vc-item.is-on,.vc-col.right .vc-item.is-on{transform:translateY(-2px)}
-  .vc-core{width:100%}
-}
-
-@media (max-width:560px){
-  .vb-channels{grid-template-columns:1fr}
-  .vb-channel.is-primary{grid-column:span 1}
-  .shell-tabs{width:100%;justify-content:space-between}
-  .shell-tab{padding:8px 10px;font-size:13px}
+  .vc-strip-row{grid-template-columns:repeat(2,1fr)}
+  .fb-grid{grid-template-columns:repeat(2,1fr)}
+  .shell-inner{padding:11px 20px}
+  .shell-label{display:none}
+  .container,.variant-note{padding-left:20px;padding-right:20px}
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -445,14 +369,13 @@ body::after{
 </head>
 <body>
 
-<!-- ============ SHELL DE COMPARACIÓN ============ -->
 <div class="shell-bar">
   <div class="shell-inner">
-    <span class="shell-label">Sección Integraciones · 3 propuestas</span>
+    <span class="shell-label">Sección Integraciones</span>
     <div class="shell-tabs" role="tablist" aria-label="Elegir variante">
-      <button class="shell-tab" role="tab" aria-selected="true" aria-controls="v-a" id="tab-a">A · Hub orbital</button>
+      <button class="shell-tab" role="tab" aria-selected="true" aria-controls="v-a" id="tab-a">A · Bus</button>
       <button class="shell-tab" role="tab" aria-selected="false" aria-controls="v-b" id="tab-b">B · Editorial</button>
-      <button class="shell-tab" role="tab" aria-selected="false" aria-controls="v-c" id="tab-c">C · Flujo</button>
+      <button class="shell-tab" role="tab" aria-selected="false" aria-controls="v-c" id="tab-c">C · Registro</button>
     </div>
   </div>
 </div>
@@ -460,214 +383,199 @@ body::after{
 <main>
 
 <!-- =========================================================
-     VARIANTE A - HUB ORBITAL
+     VARIANTE A - EL BUS
      ========================================================= -->
 <section class="variant is-active" id="v-a" role="tabpanel" aria-labelledby="tab-a">
   <div class="variant-note">
-    <p>A. Cumple la promesa que el diseño actual insinúa y no entrega: Adereso al centro, anillo interior con los canales que atiende, anillo exterior con los sistemas que conecta. Pasa el cursor sobre cualquier nodo y el núcleo dice qué se sincroniza. Bajo 920px cae a una grilla agrupada.</p>
+    <p>A. Diagrama ortogonal sobre una grilla estricta de 7 columnas. Los canales bajan al bus, los sistemas salen de él, Adereso va montado encima. Sin píldoras, sin anillos punteados, sin glow. Al apuntar un nodo se ilumina su trazo y la placa dice qué se sincroniza, en una ranura de altura fija para que nada salte.</p>
   </div>
 
   <div class="container">
-    <div class="va-head">
+    <div class="sec-head reveal">
       <span class="kicker">Integraciones</span>
       <h2 class="sec-title">Tu stack, conectado.</h2>
       <p class="sec-sub">Conectamos tu ecommerce, tu CRM y tus canales durante la implementación. No migras nada.</p>
     </div>
 
-    <div class="orbit-wrap">
-      <div class="orbit" id="orbit">
-        <svg class="orbit-guide" viewBox="0 0 830 830" aria-hidden="true">
-          <circle cx="415" cy="415" r="172"></circle>
-          <circle cx="415" cy="415" r="316"></circle>
-        </svg>
+    <div class="bus-legend reveal" style="--d:40ms"><span class="label">Canales</span><span class="label">Dentro de Adereso</span></div>
 
-        <!-- núcleo -->
-        <div class="orbit-core">
-          <!-- TODO: reemplazar por el isotipo real de Adereso en SVG -->
-          <div class="core-mark" aria-hidden="true">A</div>
-          <div class="core-name">Adereso</div>
-          <div class="core-sync" id="coreSync" aria-live="polite">7 canales, 7 sistemas, una sola conversación</div>
-        </div>
+    <div class="bus reveal" id="bus" style="--d:70ms">
+      <div class="bus-row is-in">
+        <button class="bus-node" data-i="0" data-side="in" data-sync="WhatsApp Business API, canal certificado BSP Meta">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span>
+          <span class="bus-node-name">WhatsApp</span>
+        </button>
+        <button class="bus-node" data-i="1" data-side="in" data-sync="Instagram Direct, mensajes y respuestas a historias">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span>
+          <span class="bus-node-name">Instagram</span>
+        </button>
+        <button class="bus-node" data-i="2" data-side="in" data-sync="Facebook Messenger, en la misma bandeja">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span>
+          <span class="bus-node-name">Messenger</span>
+        </button>
+        <button class="bus-node" data-i="3" data-side="in" data-sync="Chat web en tu sitio, con el mismo agente">
+          <i class="ph-light ph-chat-circle ico" aria-hidden="true"></i>
+          <span class="bus-node-name">Chat web</span>
+        </button>
+        <button class="bus-node" data-i="4" data-side="in" data-sync="Email desde Gmail, Outlook o tu propio SMTP">
+          <i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i>
+          <span class="bus-node-name">Email</span>
+        </button>
+        <button class="bus-node" data-i="5" data-side="in" data-sync="TikTok, comentarios y mensajes directos">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span>
+          <span class="bus-node-name">TikTok</span>
+        </button>
+        <button class="bus-node" data-i="6" data-side="in" data-sync="X, menciones y mensajes directos">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span>
+          <span class="bus-node-name">X</span>
+        </button>
+      </div>
 
-        <!-- anillo interior: canales -->
-        <div class="orbit-arm" style="--a:-90deg;--r:var(--r1);--d:.05s" tabindex="0" data-sync="WhatsApp Business API, canal certificado BSP Meta">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><img class="logo-img" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span><span class="badge-label">WhatsApp</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:-38.6deg;--r:var(--r1);--d:.1s" tabindex="0" data-sync="Instagram Direct, mensajes y respuestas a historias">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><img class="logo-img" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span><span class="badge-label">Instagram</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:12.9deg;--r:var(--r1);--d:.15s" tabindex="0" data-sync="Facebook Messenger en la misma bandeja">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><img class="logo-img" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span><span class="badge-label">Messenger</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:64.3deg;--r:var(--r1);--d:.2s" tabindex="0" data-sync="Chat web en tu sitio, con el mismo agente">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><i class="ph ph-chat-circle ico" aria-hidden="true"></i></span><span class="badge-label">Chat web</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:115.7deg;--r:var(--r1);--d:.25s" tabindex="0" data-sync="Email desde Gmail, Outlook o tu propio SMTP">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><i class="ph ph-envelope-simple ico" aria-hidden="true"></i></span><span class="badge-label">Email</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:167.1deg;--r:var(--r1);--d:.3s" tabindex="0" data-sync="TikTok, comentarios y mensajes directos">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><img class="logo-img" src="https://cdn.simpleicons.org/tiktok/f4f4f5" alt="" loading="lazy"></span><span class="badge-label">TikTok</span></div></div>
-        </div>
-        <div class="orbit-arm" style="--a:218.6deg;--r:var(--r1);--d:.35s" tabindex="0" data-sync="X, menciones y mensajes directos">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r1)"></span>
-          <div class="orbit-node"><div class="node-badge"><span class="badge-ring"><img class="logo-img" src="https://cdn.simpleicons.org/x/f4f4f5" alt="" loading="lazy"></span><span class="badge-label">X</span></div></div>
-        </div>
+      <div class="bus-drops is-in" id="dropsIn">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
 
-        <!-- anillo exterior: sistemas -->
-        <div class="orbit-arm is-outer" style="--a:-64.3deg;--r:var(--r2);--d:.4s" tabindex="0" data-sync="Shopify: catálogo, stock y precios en los dos sentidos">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><img class="logo-img" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy">Shopify</div></div>
+      <div class="bus-line">
+        <div class="bus-plate">
+          <div class="plate-name">Adereso</div>
+          <p class="plate-detail" id="plateDetail" aria-live="polite">7 canales, 7 sistemas, una sola conversación</p>
         </div>
-        <div class="orbit-arm is-outer" style="--a:-12.9deg;--r:var(--r2);--d:.46s" tabindex="0" data-sync="WooCommerce: catálogo, stock y pedidos">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><img class="logo-img" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy">WooCommerce</div></div>
-        </div>
-        <div class="orbit-arm is-outer" style="--a:38.6deg;--r:var(--r2);--d:.52s" tabindex="0" data-sync="HubSpot: contactos, deals y tickets sincronizados">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><img class="logo-img" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy">HubSpot</div></div>
-        </div>
-        <div class="orbit-arm is-outer" style="--a:90deg;--r:var(--r2);--d:.58s" tabindex="0" data-sync="Salesforce: cuentas, oportunidades y casos">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><i class="ph ph-cloud ico" aria-hidden="true"></i>Salesforce</div></div>
-        </div>
-        <div class="orbit-arm is-outer" style="--a:141.4deg;--r:var(--r2);--d:.64s" tabindex="0" data-sync="Shopify UCP: el cliente compra dentro de la conversación">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><img class="logo-img" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy">Shopify UCP</div></div>
-        </div>
-        <div class="orbit-arm is-outer" style="--a:192.9deg;--r:var(--r2);--d:.7s" tabindex="0" data-sync="MCP: conecta Adereso a cualquier herramienta compatible">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><i class="ph ph-brackets-curly ico" aria-hidden="true"></i>MCP</div></div>
-        </div>
-        <div class="orbit-arm is-outer" style="--a:244.3deg;--r:var(--r2);--d:.76s" tabindex="0" data-sync="API y webhooks: eventos en tiempo real hacia tu sistema">
-          <span class="arm-line"></span><span class="arm-pulse" style="--r:var(--r2)"></span>
-          <div class="orbit-node"><div class="node-chip"><i class="ph ph-webhooks-logo ico" aria-hidden="true"></i>API y webhooks</div></div>
-        </div>
+      </div>
+
+      <div class="bus-drops is-out" id="dropsOut">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="bus-row is-out">
+        <button class="bus-node" data-i="0" data-side="out" data-sync="Shopify: catálogo, stock y precios en los dos sentidos">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>
+          <span class="bus-node-name">Shopify</span>
+        </button>
+        <button class="bus-node" data-i="1" data-side="out" data-sync="WooCommerce: catálogo, stock y pedidos">
+          <span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span>
+          <span class="bus-node-name">WooCommerce</span>
+        </button>
+        <button class="bus-node" data-i="2" data-side="out" data-sync="HubSpot: contactos, deals y tickets sincronizados">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span>
+          <span class="bus-node-name">HubSpot</span>
+        </button>
+        <!-- TODO: Simple Icons retiró el logo de Salesforce. Falta el SVG oficial. -->
+        <button class="bus-node" data-i="3" data-side="out" data-sync="Salesforce: cuentas, oportunidades y casos">
+          <i class="ph-light ph-cloud ico" aria-hidden="true"></i>
+          <span class="bus-node-name">Salesforce</span>
+        </button>
+        <button class="bus-node" data-i="4" data-side="out" data-sync="Shopify UCP: el cliente compra dentro de la conversación">
+          <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>
+          <span class="bus-node-name">Shopify UCP</span>
+        </button>
+        <button class="bus-node" data-i="5" data-side="out" data-sync="MCP: conecta Adereso a cualquier herramienta compatible">
+          <i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i>
+          <span class="bus-node-name">MCP</span>
+        </button>
+        <button class="bus-node" data-i="6" data-side="out" data-sync="API y webhooks: eventos en tiempo real hacia tu sistema">
+          <i class="ph-light ph-webhooks-logo ico" aria-hidden="true"></i>
+          <span class="bus-node-name">API</span>
+        </button>
       </div>
     </div>
 
-    <div class="orbit-legend">
-      <span><i class="legend-dash solid"></i> Anillo interior: canales dentro de Adereso</span>
-      <span><i class="legend-dash"></i> Anillo exterior: sistemas que conectas</span>
-    </div>
+    <div class="bus-legend is-foot reveal" style="--d:100ms"><span class="label">Sistemas</span><span class="label">Tu stack, donde ya está</span></div>
 
-    <!-- fallback mobile -->
-    <div class="orbit-fallback">
+    <!-- bloques para pantallas donde la grilla de 7 no respira -->
+    <div class="bus-fallback">
       <div class="fb-group">
-        <div class="fb-group-label">Canales dentro de Adereso</div>
+        <div class="fb-group-label label">Canales</div>
         <div class="fb-grid">
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy">WhatsApp</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy">Instagram</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy">Messenger</div>
-          <div class="fb-cell"><i class="ph ph-chat-circle ico" aria-hidden="true"></i>Chat web</div>
-          <div class="fb-cell"><i class="ph ph-envelope-simple ico" aria-hidden="true"></i>Email</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/tiktok/f4f4f5" alt="" loading="lazy">TikTok</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/x/f4f4f5" alt="" loading="lazy">X</div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span><span class="vc-chan-name">WhatsApp</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span><span class="vc-chan-name">Instagram</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span><span class="vc-chan-name">Messenger</span></div>
+          <div class="vc-chan"><i class="ph-light ph-chat-circle ico" aria-hidden="true"></i><span class="vc-chan-name">Chat web</span></div>
+          <div class="vc-chan"><i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i><span class="vc-chan-name">Email</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span><span class="vc-chan-name">TikTok</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span><span class="vc-chan-name">X</span></div>
         </div>
       </div>
+
+      <div class="fb-plate">
+        <div class="plate-name">Adereso</div>
+        <p class="plate-detail">7 canales, 7 sistemas, una sola conversación</p>
+      </div>
+
       <div class="fb-group">
-        <div class="fb-group-label">Sistemas que conectas</div>
+        <div class="fb-group-label label">Sistemas</div>
         <div class="fb-grid">
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy">Shopify</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy">WooCommerce</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy">HubSpot</div>
-          <div class="fb-cell"><i class="ph ph-cloud ico" aria-hidden="true"></i>Salesforce</div>
-          <div class="fb-cell"><img class="logo-img" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy">Shopify UCP</div>
-          <div class="fb-cell"><i class="ph ph-brackets-curly ico" aria-hidden="true"></i>MCP</div>
-          <div class="fb-cell"><i class="ph ph-webhooks-logo ico" aria-hidden="true"></i>API y webhooks</div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span><span class="vc-chan-name">Shopify</span></div>
+          <div class="vc-chan"><span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span><span class="vc-chan-name">WooCommerce</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span><span class="vc-chan-name">HubSpot</span></div>
+          <div class="vc-chan"><i class="ph-light ph-cloud ico" aria-hidden="true"></i><span class="vc-chan-name">Salesforce</span></div>
+          <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span><span class="vc-chan-name">Shopify UCP</span></div>
+          <div class="vc-chan"><i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i><span class="vc-chan-name">MCP</span></div>
+          <div class="vc-chan"><i class="ph-light ph-webhooks-logo ico" aria-hidden="true"></i><span class="vc-chan-name">API y webhooks</span></div>
         </div>
       </div>
     </div>
 
-    <div class="va-foot">
-      <a class="link-more" href="#">Ver todas las integraciones <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+    <div class="bus-foot reveal" style="--d:130ms">
+      <a class="link-more" href="#">Ver todas las integraciones <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a>
     </div>
   </div>
 </section>
 
 <!-- =========================================================
-     VARIANTE B - SPLIT EDITORIAL EN DOS TIEMPOS
+     VARIANTE B - EDITORIAL EN DOS TIEMPOS
      ========================================================= -->
 <section class="variant" id="v-b" role="tabpanel" aria-labelledby="tab-b" hidden>
   <div class="variant-note">
-    <p>B. Separa de raíz las dos taxonomías que hoy están mezcladas. Arriba, lo que Adereso ya es: los canales, dentro de un panel contenido. Abajo, lo que conectas: cada sistema con lo que efectivamente se sincroniza y en qué dirección. Es la más rápida de implementar y la que más información entrega por scroll.</p>
+    <p>B. Separa de raíz las dos taxonomías que el diseño original mezclaba. Arriba, lo que Adereso ya es: los canales, en una banda delimitada por hairlines. Abajo, lo que conectas, agrupado con border-top en vez de tarjetas. Es la única sin JavaScript y la que más contexto entrega en prosa.</p>
   </div>
 
   <div class="container">
-    <div class="vb-head">
+    <div class="sec-head reveal">
       <span class="kicker">Integraciones</span>
       <h2 class="sec-title">Tu stack, conectado.</h2>
       <p class="sec-sub">Conectamos tu ecommerce, tu CRM y tus canales durante la implementación. No migras nada.</p>
     </div>
 
-    <!-- bloque 1 -->
-    <div class="vb-block">
+    <div class="vb-block reveal" style="--d:40ms">
       <div class="vb-block-head">
         <h3>Los canales que atiende</h3>
         <p>Vienen dentro de Adereso. Una sola bandeja, un solo agente, el mismo historial.</p>
       </div>
-      <div class="vb-panel">
+      <div class="vb-band">
         <div class="vb-channels">
-          <div class="vb-channel is-primary">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/whatsapp" alt="WhatsApp Business API" loading="lazy">
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">WhatsApp Business API</div>
-              <div class="vb-channel-meta">Certificado BSP Meta</div>
-            </div>
+          <div class="vb-channel">
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span>
+            <div><div class="vb-channel-name">WhatsApp Business API</div><div class="vb-channel-meta">Certificado BSP Meta</div></div>
           </div>
           <div class="vb-channel">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/instagram" alt="Instagram Direct" loading="lazy">
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">Instagram Direct</div>
-              <div class="vb-channel-meta">DM e historias</div>
-            </div>
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span>
+            <div><div class="vb-channel-name">Instagram Direct</div><div class="vb-channel-meta">Mensajes e historias</div></div>
           </div>
           <div class="vb-channel">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/messenger" alt="Facebook Messenger" loading="lazy">
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">Facebook Messenger</div>
-              <div class="vb-channel-meta">Bandeja unificada</div>
-            </div>
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span>
+            <div><div class="vb-channel-name">Facebook Messenger</div><div class="vb-channel-meta">Bandeja unificada</div></div>
           </div>
           <div class="vb-channel">
-            <i class="ph ph-chat-circle ico lg" aria-hidden="true"></i>
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">Chat web</div>
-              <div class="vb-channel-meta">Widget en tu sitio</div>
-            </div>
+            <i class="ph-light ph-chat-circle ico" aria-hidden="true"></i>
+            <div><div class="vb-channel-name">Chat web</div><div class="vb-channel-meta">Widget en tu sitio</div></div>
           </div>
           <div class="vb-channel">
-            <i class="ph ph-envelope-simple ico lg" aria-hidden="true"></i>
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">Email</div>
-              <div class="vb-channel-meta">Gmail, Outlook, SMTP</div>
-            </div>
+            <i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i>
+            <div><div class="vb-channel-name">Email</div><div class="vb-channel-meta">Gmail, Outlook, SMTP</div></div>
           </div>
           <div class="vb-channel">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/tiktok/f4f4f5" alt="TikTok" loading="lazy">
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">TikTok</div>
-              <div class="vb-channel-meta">Comentarios y DM</div>
-            </div>
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span>
+            <div><div class="vb-channel-name">TikTok</div><div class="vb-channel-meta">Comentarios y mensajes</div></div>
           </div>
           <div class="vb-channel">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/x/f4f4f5" alt="X" loading="lazy">
-            <div class="vb-channel-txt">
-              <div class="vb-channel-name">X</div>
-              <div class="vb-channel-meta">Menciones y DM</div>
-            </div>
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span>
+            <div><div class="vb-channel-name">X</div><div class="vb-channel-meta">Menciones y mensajes</div></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- bloque 2 -->
-    <div class="vb-block">
+    <div class="vb-block reveal" style="--d:70ms">
       <div class="vb-block-head">
         <h3>Los sistemas que conecta</h3>
         <p>Se integran durante la implementación. Tu stack se queda donde está.</p>
@@ -675,161 +583,139 @@ body::after{
       <div class="vb-systems">
         <div class="vb-system">
           <div class="vb-system-top">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/shopify" alt="Shopify" loading="lazy">
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>
             <span class="vb-system-name">Shopify</span>
-            <span class="vb-system-dir"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+            <span class="vb-system-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
           </div>
           <p class="vb-system-sync">El agente lee <b>catálogo, stock y precios</b> en vivo, y escribe de vuelta los pedidos que cierra en la conversación.</p>
         </div>
 
         <div class="vb-system">
           <div class="vb-system-top">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/woocommerce" alt="WooCommerce" loading="lazy">
+            <span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span>
             <span class="vb-system-name">WooCommerce</span>
-            <span class="vb-system-dir"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+            <span class="vb-system-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
           </div>
           <p class="vb-system-sync">Mismo comportamiento sobre tu tienda WordPress. <b>Catálogo, stock y pedidos</b> sin plugins intermedios.</p>
         </div>
 
         <div class="vb-system">
           <div class="vb-system-top">
-            <img class="logo-img lg" src="https://cdn.simpleicons.org/hubspot" alt="HubSpot" loading="lazy">
+            <span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span>
             <span class="vb-system-name">HubSpot</span>
-            <span class="vb-system-dir"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+            <span class="vb-system-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
           </div>
           <p class="vb-system-sync">Cada conversación queda como actividad sobre el contacto. <b>Contactos, deals y tickets</b> se actualizan solos.</p>
         </div>
 
         <div class="vb-system">
           <div class="vb-system-top">
-            <i class="ph ph-cloud ico lg" aria-hidden="true"></i>
+            <i class="ph-light ph-cloud ico" aria-hidden="true"></i>
             <span class="vb-system-name">Salesforce</span>
-            <span class="vb-system-dir"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+            <span class="vb-system-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
           </div>
           <p class="vb-system-sync">El agente consulta y actualiza <b>cuentas, oportunidades y casos</b> sin que nadie copie datos a mano.</p>
         </div>
 
         <div class="vb-system is-wide">
           <div class="vb-system-top">
-            <i class="ph ph-brackets-curly ico lg" aria-hidden="true"></i>
+            <i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i>
             <span class="vb-system-name">Shopify UCP, MCP, API y webhooks</span>
-            <span class="vb-system-dir"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i> A medida</span>
+            <span class="vb-system-dir"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i> A medida</span>
           </div>
           <p class="vb-system-sync">Compra dentro del chat vía <b>Shopify UCP</b>, herramientas externas vía <b>MCP</b>, y para todo lo que no esté en esta lista, <b>API y webhooks</b> en tiempo real.</p>
         </div>
       </div>
     </div>
 
-    <div class="vb-foot">
-      <a class="link-more" href="#">Ver todas las integraciones <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+    <div class="vb-foot reveal" style="--d:100ms">
+      <a class="link-more" href="#">Ver todas las integraciones <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a>
     </div>
   </div>
 </section>
 
 <!-- =========================================================
-     VARIANTE C - FLUJO
+     VARIANTE C - EL REGISTRO
      ========================================================= -->
 <section class="variant" id="v-c" role="tabpanel" aria-labelledby="tab-c" hidden>
   <div class="variant-note">
-    <p>C. Lee de izquierda a derecha como el recorrido real: el cliente entra por un canal, Adereso resuelve, tu stack se actualiza. Al pasar por cualquier elemento se ilumina su ruta y el núcleo explica qué pasa exactamente. En mobile el flujo se vuelve vertical, que es su forma natural.</p>
+    <p>C. Cero contenedores. Los canales son una tira densa y los sistemas son filas separadas por hairlines, con los campos que se sincronizan a la vista sin necesidad de interactuar. Es la más escaneable de las tres y la que menos chrome tiene por unidad de información.</p>
   </div>
 
   <div class="container">
-    <div class="vc-head">
+    <div class="sec-head reveal">
       <span class="kicker">Integraciones</span>
       <h2 class="sec-title">Tu stack, conectado.</h2>
       <p class="sec-sub">El cliente escribe por donde quiera. Tu ecommerce y tu CRM se enteran solos.</p>
     </div>
 
-    <div class="vc-flow" id="vcFlow">
-      <!-- columna izquierda: canales -->
-      <div class="vc-col left">
-        <div class="vc-col-label">Entra por</div>
-        <button class="vc-item" data-side="left" data-title="WhatsApp Business API" data-body="Canal certificado BSP Meta. El agente responde en el mismo hilo, con el historial completo del cliente.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"><span class="vc-item-name">WhatsApp Business API</span>
-        </button>
-        <button class="vc-item" data-side="left" data-title="Instagram Direct" data-body="DM y respuestas a historias caen en la misma bandeja que WhatsApp, sin cambiar de pestaña.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"><span class="vc-item-name">Instagram Direct</span>
-        </button>
-        <button class="vc-item" data-side="left" data-title="Facebook Messenger" data-body="Se conecta con la misma página de Meta que ya administras. Cero configuración paralela.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"><span class="vc-item-name">Facebook Messenger</span>
-        </button>
-        <button class="vc-item" data-side="left" data-title="Chat web" data-body="El widget de tu sitio usa el mismo agente y las mismas integraciones que WhatsApp.">
-          <i class="ph ph-chat-circle ico" aria-hidden="true"></i><span class="vc-item-name">Chat web</span>
-        </button>
-        <button class="vc-item" data-side="left" data-title="Email" data-body="Gmail, Outlook o tu propio SMTP. Los correos entran como conversaciones, no como una bandeja aparte.">
-          <i class="ph ph-envelope-simple ico" aria-hidden="true"></i><span class="vc-item-name">Email</span>
-        </button>
-        <button class="vc-item" data-side="left" data-title="TikTok y X" data-body="Comentarios y mensajes directos de ambas redes llegan a la misma cola de atención.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/tiktok/f4f4f5" alt="" loading="lazy"><span class="vc-item-name">TikTok y X</span>
-        </button>
-      </div>
-
-      <!-- riel izquierdo -->
-      <div class="vc-rail" aria-hidden="true">
-        <svg id="railL" viewBox="0 0 100 400" preserveAspectRatio="none">
-          <path d="M0 61 C 55 61, 45 200, 100 200"></path>
-          <path d="M0 124 C 55 124, 45 200, 100 200"></path>
-          <path d="M0 186 C 55 186, 45 200, 100 200"></path>
-          <path d="M0 249 C 55 249, 45 200, 100 200"></path>
-          <path d="M0 311 C 55 311, 45 200, 100 200"></path>
-          <path d="M0 373 C 55 373, 45 200, 100 200"></path>
-        </svg>
-      </div>
-
-      <!-- núcleo -->
-      <div class="vc-core-wrap">
-        <div class="vc-core">
-          <!-- TODO: reemplazar por el isotipo real de Adereso en SVG -->
-          <div class="core-mark" aria-hidden="true">A</div>
-          <div class="vc-core-name">Adereso</div>
-          <div class="vc-core-role">Un agente, todos los canales, tus datos reales</div>
-          <div class="vc-core-detail" aria-live="polite">
-            <p class="vc-detail-idle" id="vcIdle">Pasa por cualquier canal o sistema para ver qué hace Adereso con él.</p>
-            <span class="vc-detail-title" id="vcTitle" hidden></span>
-            <p class="vc-detail-body" id="vcBody" hidden></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- riel derecho -->
-      <div class="vc-rail" aria-hidden="true">
-        <svg id="railR" viewBox="0 0 100 400" preserveAspectRatio="none">
-          <path d="M100 61 C 45 61, 55 200, 0 200"></path>
-          <path d="M100 124 C 45 124, 55 200, 0 200"></path>
-          <path d="M100 186 C 45 186, 55 200, 0 200"></path>
-          <path d="M100 249 C 45 249, 55 200, 0 200"></path>
-          <path d="M100 311 C 45 311, 55 200, 0 200"></path>
-          <path d="M100 373 C 45 373, 55 200, 0 200"></path>
-        </svg>
-      </div>
-
-      <!-- columna derecha: sistemas -->
-      <div class="vc-col right">
-        <div class="vc-col-label">Actualiza en</div>
-        <button class="vc-item" data-side="right" data-title="Shopify" data-body="Lee catálogo, stock y precios en vivo. Escribe de vuelta los pedidos cerrados en la conversación.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"><span class="vc-item-name">Shopify</span>
-        </button>
-        <button class="vc-item" data-side="right" data-title="WooCommerce" data-body="Mismo comportamiento sobre tu tienda WordPress. Catálogo, stock y pedidos, sin plugins intermedios.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"><span class="vc-item-name">WooCommerce</span>
-        </button>
-        <button class="vc-item" data-side="right" data-title="HubSpot" data-body="Cada conversación queda como actividad del contacto. Contactos, deals y tickets se actualizan solos.">
-          <img class="logo-img" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"><span class="vc-item-name">HubSpot</span>
-        </button>
-        <button class="vc-item" data-side="right" data-title="Salesforce" data-body="Consulta y actualiza cuentas, oportunidades y casos sin que nadie copie datos a mano.">
-          <i class="ph ph-cloud ico" aria-hidden="true"></i><span class="vc-item-name">Salesforce</span>
-        </button>
-        <button class="vc-item" data-side="right" data-title="Shopify UCP y MCP" data-body="Compra dentro del chat vía Shopify UCP, y acceso a herramientas externas vía MCP.">
-          <i class="ph ph-brackets-curly ico" aria-hidden="true"></i><span class="vc-item-name">Shopify UCP y MCP</span>
-        </button>
-        <button class="vc-item" data-side="right" data-title="API y webhooks" data-body="Para todo lo que no esté en esta lista: eventos en tiempo real hacia tu propio sistema.">
-          <i class="ph ph-webhooks-logo ico" aria-hidden="true"></i><span class="vc-item-name">API y webhooks</span>
-        </button>
+    <div class="vc-strip reveal" style="--d:40ms">
+      <div class="vc-strip-label label">Canales dentro de Adereso</div>
+      <div class="vc-strip-row">
+        <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/whatsapp/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/whatsapp" alt="" loading="lazy"></span><span class="vc-chan-name">WhatsApp Business API</span></div>
+        <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/instagram/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/instagram" alt="" loading="lazy"></span><span class="vc-chan-name">Instagram Direct</span></div>
+        <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/messenger/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/messenger" alt="" loading="lazy"></span><span class="vc-chan-name">Facebook Messenger</span></div>
+        <div class="vc-chan"><i class="ph-light ph-chat-circle ico" aria-hidden="true"></i><span class="vc-chan-name">Chat web</span></div>
+        <div class="vc-chan"><i class="ph-light ph-envelope-simple ico" aria-hidden="true"></i><span class="vc-chan-name">Email</span></div>
+        <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/tiktok/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/tiktok/EE1D52" alt="" loading="lazy"></span><span class="vc-chan-name">TikTok</span></div>
+        <div class="vc-chan"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/x/ffffff" alt="" loading="lazy"></span><span class="vc-chan-name">X</span></div>
       </div>
     </div>
 
-    <div class="vc-foot">
-      <a class="link-more" href="#">Ver todas las integraciones <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+    <div class="vc-ledger reveal" style="--d:70ms">
+      <div class="vc-strip-label label">Sistemas que conecta</div>
+      <div class="vc-lhead">
+        <span class="label">Sistema</span>
+        <span class="label">Qué se sincroniza</span>
+        <span class="label">Dirección</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>Shopify</div>
+        <div class="vc-fields"><span>Catálogo</span><span>Stock</span><span>Precios</span><span>Pedidos</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><span class="mark-wrap is-wide"><img class="mark" src="https://cdn.simpleicons.org/woocommerce/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/woocommerce" alt="" loading="lazy"></span>WooCommerce</div>
+        <div class="vc-fields"><span>Catálogo</span><span>Stock</span><span>Pedidos</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/hubspot/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/hubspot" alt="" loading="lazy"></span>HubSpot</div>
+        <div class="vc-fields"><span>Contactos</span><span>Deals</span><span>Tickets</span><span>Actividad</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+      </div>
+
+      <!-- TODO: Simple Icons retiró el logo de Salesforce. Falta el SVG oficial. -->
+      <div class="vc-row">
+        <div class="vc-row-name"><i class="ph-light ph-cloud ico" aria-hidden="true"></i>Salesforce</div>
+        <div class="vc-fields"><span>Cuentas</span><span>Oportunidades</span><span>Casos</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrows-left-right" aria-hidden="true"></i> Bidireccional</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><span class="mark-wrap"><img class="mark" src="https://cdn.simpleicons.org/shopify/ffffff" alt="" loading="lazy"><img class="mark-c" src="https://cdn.simpleicons.org/shopify" alt="" loading="lazy"></span>Shopify UCP</div>
+        <div class="vc-fields"><span>Checkout en la conversación</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrow-right" aria-hidden="true"></i> Protocolo</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><i class="ph-light ph-brackets-curly ico" aria-hidden="true"></i>MCP</div>
+        <div class="vc-fields"><span>Herramientas externas compatibles</span></div>
+        <span class="vc-dir"><i class="ph-light ph-arrow-right" aria-hidden="true"></i> Protocolo</span>
+      </div>
+
+      <div class="vc-row">
+        <div class="vc-row-name"><i class="ph-light ph-webhooks-logo ico" aria-hidden="true"></i>API y webhooks</div>
+        <div class="vc-fields"><span>Eventos en tiempo real</span><span>Todo lo que no esté arriba</span></div>
+        <span class="vc-dir"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i> A medida</span>
+      </div>
+    </div>
+
+    <div class="vc-foot reveal" style="--d:100ms">
+      <a class="link-more" href="#">Ver todas las integraciones <i class="ph-light ph-arrow-right" aria-hidden="true"></i></a>
     </div>
   </div>
 </section>
@@ -838,7 +724,7 @@ body::after{
 
 <script>
 (function(){
-  /* ---- shell: cambio de variante ---- */
+  /* ---- shell ---- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.shell-tab'));
   tabs.forEach(function(tab){
     tab.addEventListener('click', function(){
@@ -853,67 +739,35 @@ body::after{
     });
   });
 
-  /* ---- A: el núcleo dice qué se sincroniza ---- */
-  var orbit = document.getElementById('orbit');
-  var coreSync = document.getElementById('coreSync');
-  if (orbit && coreSync){
-    var idleText = coreSync.textContent;
-    orbit.querySelectorAll('.orbit-arm').forEach(function(arm){
-      var show = function(){
-        coreSync.textContent = arm.getAttribute('data-sync');
-        orbit.classList.add('is-hot');
-      };
-      var hide = function(){
-        coreSync.textContent = idleText;
-        orbit.classList.remove('is-hot');
-      };
-      arm.addEventListener('mouseenter', show);
-      arm.addEventListener('mouseleave', hide);
-      arm.addEventListener('focus', show);
-      arm.addEventListener('blur', hide);
-    });
-  }
-
-  /* ---- C: iluminar ruta y explicar en el núcleo ---- */
-  var flow = document.getElementById('vcFlow');
-  if (flow){
-    var vcIdle  = document.getElementById('vcIdle');
-    var vcTitle = document.getElementById('vcTitle');
-    var vcBody  = document.getElementById('vcBody');
-    var railL   = document.getElementById('railL');
-    var railR   = document.getElementById('railR');
+  /* ---- A: ilumina el trazo del nodo y describe en la placa ----
+     El detalle vive en una ranura de altura fija dentro de la placa,
+     así el layout nunca salta al entrar y salir del hover. */
+  var bus = document.getElementById('bus');
+  if (bus){
+    var plate    = document.getElementById('plateDetail');
+    var idle     = plate.textContent;
+    var dropsIn  = document.getElementById('dropsIn').querySelectorAll('span');
+    var dropsOut = document.getElementById('dropsOut').querySelectorAll('span');
 
     var clear = function(){
-      flow.querySelectorAll('.vc-item').forEach(function(i){ i.classList.remove('is-on'); });
-      flow.querySelectorAll('.vc-rail path').forEach(function(p){ p.classList.remove('is-lit'); });
-      vcIdle.hidden = false;
-      vcTitle.hidden = true;
-      vcBody.hidden = true;
+      bus.querySelectorAll('.bus-drops span').forEach(function(s){ s.classList.remove('is-lit'); });
+      bus.classList.remove('is-hot');
+      plate.textContent = idle;
     };
 
-    ['left','right'].forEach(function(side){
-      var col   = flow.querySelector('.vc-col.' + side);
-      var rail  = (side === 'left' ? railL : railR);
-      var items = Array.prototype.slice.call(col.querySelectorAll('.vc-item'));
-      var paths = rail.querySelectorAll('path');
-
-      items.forEach(function(item, idx){
+    bus.querySelectorAll('.bus-node').forEach(function(node){
       var show = function(){
         clear();
-        item.classList.add('is-on');
-        if (paths[idx]) paths[idx].classList.add('is-lit');
-        vcTitle.textContent = item.getAttribute('data-title');
-        vcBody.textContent  = item.getAttribute('data-body');
-        vcIdle.hidden  = true;
-        vcTitle.hidden = false;
-        vcBody.hidden  = false;
+        var i = +node.getAttribute('data-i');
+        var set = node.getAttribute('data-side') === 'in' ? dropsIn : dropsOut;
+        if (set[i]) set[i].classList.add('is-lit');
+        plate.textContent = node.getAttribute('data-sync');
+        bus.classList.add('is-hot');
       };
-        item.addEventListener('mouseenter', show);
-        item.addEventListener('focus', show);
-        item.addEventListener('click', show);
-        item.addEventListener('mouseleave', clear);
-        item.addEventListener('blur', clear);
-      });
+      node.addEventListener('mouseenter', show);
+      node.addEventListener('focus', show);
+      node.addEventListener('mouseleave', clear);
+      node.addEventListener('blur', clear);
     });
   }
 })();
